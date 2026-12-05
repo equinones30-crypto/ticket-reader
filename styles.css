@@ -93,7 +93,57 @@ button {
   color: var(--blue);
   font-size: 0.75rem;
   font-weight: 800;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.role-admin {
+  border: 1px solid rgba(67, 182, 255, 0.35);
+  background: linear-gradient(120deg, rgba(22, 132, 216, 0.28), rgba(67, 182, 255, 0.1));
+  color: #8bd5ff;
+  box-shadow: 0 0 14px rgba(67, 182, 255, 0.12);
+}
+
+.role-owner {
+  border: 1px solid rgba(255, 196, 107, 0.45);
+  background: linear-gradient(120deg, rgba(255, 196, 107, 0.24), rgba(255, 113, 133, 0.12));
+  color: #ffda9d;
+  box-shadow: 0 0 16px rgba(255, 196, 107, 0.15);
+}
+
+.rank-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rank-avatar {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: var(--panel-2);
+  color: var(--blue);
+  font-weight: 900;
+}
+
+.rank-user-details {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.rank-user-details .role {
+  font-size: 0.65rem;
+  padding: 4px 7px;
+}
+
+.rank-locked {
+  color: #ffda9d;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .main {
@@ -175,6 +225,61 @@ button {
 
 .badge.support { color: var(--orange); background: rgba(255, 196, 107, 0.12); }
 .badge.closed { color: var(--muted); background: rgba(145, 165, 185, 0.12); }
+
+.giveaway-card {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(67, 182, 255, 0.28);
+  background:
+    linear-gradient(145deg, rgba(17, 36, 61, 0.98), rgba(10, 23, 39, 0.98));
+}
+
+.giveaway-glow {
+  position: absolute;
+  top: -90px;
+  right: -60px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: rgba(67, 182, 255, 0.14);
+  filter: blur(35px);
+  pointer-events: none;
+}
+
+.giveaway-card > :not(.giveaway-glow) {
+  position: relative;
+}
+
+.giveaway-badge {
+  background: rgba(67, 182, 255, 0.16);
+  color: #9cddff;
+  letter-spacing: 0.08em;
+}
+
+.giveaway-active {
+  background: rgba(86, 214, 162, 0.14);
+  color: var(--green);
+}
+
+.giveaway-title {
+  margin-top: 24px !important;
+  font-size: 1.5rem;
+}
+
+.giveaway-prize {
+  margin: 8px 0;
+  color: #8bd5ff !important;
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.giveaway-footer {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
 
 .empty {
   grid-column: 1 / -1;
@@ -303,7 +408,7 @@ button {
     border-bottom: 1px solid var(--line);
   }
   .brand { display: none; }
-  .nav { grid-template-columns: repeat(3, 1fr); }
+  .nav { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
   .nav button { text-align: center; }
   .profile { display: none; }
   .main { padding: 20px 14px; }

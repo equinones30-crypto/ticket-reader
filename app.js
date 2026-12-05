@@ -9,6 +9,7 @@ const seedUsers = [
 const defaultState = {
   users: seedUsers,
   sessionUserId: null,
+  giveaways: [],
   tickets: [
     {
       id: "ticket-1",
@@ -26,7 +27,12 @@ const defaultState = {
 
 function loadState() {
   try {
-    return { ...defaultState, ...JSON.parse(localStorage.getItem(STORAGE_KEY)) };
+    const savedState = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return {
+      ...defaultState,
+      ...savedState,
+      giveaways: Array.isArray(savedState?.giveaways) ? savedState.giveaways : [],
+    };
   } catch {
     return structuredClone(defaultState);
   }
@@ -65,12 +71,13 @@ function app() {
         <div class="brand">Shore SMP</div>
         <nav class="nav">
           <button data-view="tickets" class="active">Tickets</button>
+          <button data-view="giveaways">Giveaways</button>
           ${canReadTickets(user) ? '<button data-view="admin">Staff Panel</button>' : ""}
           ${user.role === "owner" ? '<button data-view="ranks">Ranks</button>' : ""}
         </nav>
         <div class="profile">
           <strong>${escapeHtml(user.name)}</strong>
-          <span class="role">${escapeHtml(user.role)}</span>
+          <span class="role role-${escapeHtml(user.role)}">${escapeHtml(user.role)}</span>
           <button class="secondary" data-action="logout">Log out</button>
         </div>
       </aside>
@@ -138,7 +145,95 @@ function renderLogin() {
 function renderView(view) {
   if (view === "ranks") return renderRanks();
   if (view === "admin") return renderAdmin();
+  if (view === "giveaways") return renderGiveaways();
   renderTickets();
+}
+
+function renderGiveaways() {
+  const user = currentUser();
+  const giveaways = [...state.giveaways].reverse();
+  document.querySelector("#main").innerHTML = `
+    <div class="header">
+      <div>
+        <h1>Giveaways</h1>
+        <p>See what’s up for grabs in Shore SMP.</p>
+      </div>
+      ${canReadTickets(user) ? '<button class="primary" data-action="new-giveaway">Create giveaway</button>' : ""}
+    </div>
+    <div class="grid">
+      ${giveaways.length ? giveaways.map(giveawayCard).join("") : '<div class="empty">No giveaways yet. Check back soon!</div>'}
+    </div>
+  `;
+
+  const createButton = document.querySelector("[data-action='new-giveaway']");
+  if (createButton) createButton.addEventListener("click", renderNewGiveaway);
+}
+
+function giveawayCard(giveaway) {
+  return `
+    <article class="card giveaway-card">
+      <div class="giveaway-glow"></div>
+      <div class="card-head">
+        <span class="badge giveaway-badge">Shore SMP Giveaway</span>
+        <span class="badge ${giveaway.status === "active" ? "giveaway-active" : "closed"}">${escapeHtml(giveaway.status)}</span>
+      </div>
+      <h2 class="giveaway-title">${escapeHtml(giveaway.title)}</h2>
+      <p class="giveaway-prize">${escapeHtml(giveaway.prize)}</p>
+      <p>${escapeHtml(giveaway.description)}</p>
+      <div class="giveaway-footer">Created by ${escapeHtml(giveaway.creatorName)}</div>
+    </article>
+  `;
+}
+
+function renderNewGiveaway() {
+  if (!canReadTickets(currentUser())) return renderGiveaways();
+
+  const backdrop = document.createElement("div");
+  backdrop.className = "modal-backdrop";
+  backdrop.innerHTML = `
+    <form class="card modal" id="new-giveaway-form">
+      <div class="card-head">
+        <h2>Create a giveaway</h2>
+        <button type="button" class="secondary" data-close>Close</button>
+      </div>
+      <div class="field">
+        <label for="giveaway-title">Giveaway name</label>
+        <input id="giveaway-title" name="title" required maxlength="70" placeholder="Weekend giveaway" />
+      </div>
+      <div class="field">
+        <label for="giveaway-prize">Prize</label>
+        <input id="giveaway-prize" name="prize" required maxlength="100" placeholder="What can members win?" />
+      </div>
+      <div class="field">
+        <label for="giveaway-description">Details and rules</label>
+        <textarea id="giveaway-description" name="description" required maxlength="1000" placeholder="How to enter and when the winner will be picked"></textarea>
+      </div>
+      <button class="primary" type="submit">Publish giveaway</button>
+    </form>
+  `;
+  document.body.appendChild(backdrop);
+  backdrop.querySelector("[data-close]").addEventListener("click", () => backdrop.remove());
+  backdrop.addEventListener("click", (event) => {
+    if (event.target === backdrop) backdrop.remove();
+  });
+  backdrop.querySelector("#new-giveaway-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const creator = currentUser();
+    if (!canReadTickets(creator)) return;
+    const form = new FormData(event.currentTarget);
+    state.giveaways.push({
+      id: `giveaway-${Date.now()}`,
+      title: form.get("title").trim(),
+      prize: form.get("prize").trim(),
+      description: form.get("description").trim(),
+      creatorId: creator.id,
+      creatorName: creator.name,
+      status: "active",
+    });
+    saveState();
+    backdrop.remove();
+    renderGiveaways();
+  });
 }
 
 function visibleTickets() {
@@ -337,8 +432,14 @@ function renderRanks() {
       <div class="table">
         ${state.users.map((user) => `
           <div class="table-row">
-            <strong>${escapeHtml(user.name)}</strong>
-            ${user.id === "owner" ? '<span class="role">owner</span>' : `
+            <div class="rank-user">
+              <span class="rank-avatar">${escapeHtml(user.name.slice(0, 1).toUpperCase())}</span>
+              <span class="rank-user-details">
+                <strong>${escapeHtml(user.name)}</strong>
+                <span class="role role-${escapeHtml(user.role)}">${escapeHtml(user.role)}</span>
+              </span>
+            </div>
+            ${user.id === "owner" ? '<span class="rank-locked">Server owner</span>' : `
               <select data-user-role="${user.id}">
                 <option value="normal" ${user.role === "normal" ? "selected" : ""}>Normal member</option>
                 <option value="admin" ${user.role === "admin" ? "selected" : ""}>Admin</option>
@@ -355,8 +456,13 @@ function renderRanks() {
     select.addEventListener("change", () => {
       const user = state.users.find((item) => item.id === select.dataset.userRole);
       if (user) {
+        if (user.id === currentUser().id) {
+          select.value = user.role;
+          return;
+        }
         user.role = select.value;
         saveState();
+        renderRanks();
       }
     });
   });
